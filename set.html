@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Set Questions</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 30px;
+        background: #f3f6fa;
+      }
+      h2 {
+        text-align: center;
+        color: #222;
+      }
+      .question-card {
+        background: white;
+        padding: 20px;
+        margin: 15px 0;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        margin: 5px 0 10px;
+        padding: 10px;
+        font-size: 15px;
+      }
+      button {
+        background: #2196f3;
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: 0.3s;
+      }
+      button:hover {
+        background: #1976d2;
+      }
+      #output {
+        margin-top: 20px;
+        word-wrap: break-word;
+      }
+      a {
+        color: #2196f3;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Set Your Questions</h2>
+
+    <div id="questions-container"></div>
+    <button onclick="addQuestion()">➕ Add Question</button>
+    <button onclick="generateLink()">Generate Quiz Link</button>
+
+    <p id="output"></p>
+
+    <script>
+      let questions = [];
+
+      function addQuestion() {
+        const container = document.getElementById("questions-container");
+        const qIndex = questions.length;
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.innerHTML = `
+        <label>Question Type:</label>
+        <select id="type${qIndex}" onchange="changeType(${qIndex})">
+          <option value="objective">Objective</option>
+          <option value="open">Open Question</option>
+        </select>
+
+        <label>Question:</label>
+        <textarea id="question${qIndex}" placeholder="Enter your question"></textarea>
+
+        <div id="objective-section${qIndex}">
+          <label>Option A:</label><input id="a${qIndex}" placeholder="Option A">
+          <label>Option B:</label><input id="b${qIndex}" placeholder="Option B">
+          <label>Option C:</label><input id="c${qIndex}" placeholder="Option C">
+          <label>Option D:</label><input id="d${qIndex}" placeholder="Option D">
+          <label>Correct Option (A/B/C/D):</label><input id="correct${qIndex}" placeholder="A">
+        </div>
+
+        <div id="open-section${qIndex}" style="display:none;">
+          <label>Correct Answer (short text):</label>
+          <input id="open-answer${qIndex}" placeholder="Type correct answer">
+        </div>
+      `;
+        container.appendChild(card);
+        questions.push({});
+      }
+
+      function changeType(index) {
+        const type = document.getElementById(`type${index}`).value;
+        document.getElementById(`objective-section${index}`).style.display =
+          type === "objective" ? "block" : "none";
+        document.getElementById(`open-section${index}`).style.display =
+          type === "open" ? "block" : "none";
+      }
+
+      function generateLink() {
+        const quizData = [];
+        for (let i = 0; i < questions.length; i++) {
+          const type = document.getElementById(`type${i}`).value;
+          const question = document.getElementById(`question${i}`).value.trim();
+          if (!question) continue;
+
+          if (type === "objective") {
+            const options = [
+              document.getElementById(`a${i}`).value,
+              document.getElementById(`b${i}`).value,
+              document.getElementById(`c${i}`).value,
+              document.getElementById(`d${i}`).value,
+            ];
+            const correctLetter = document
+              .getElementById(`correct${i}`)
+              .value.toUpperCase();
+            const correctIndex = { A: 0, B: 1, C: 2, D: 3 }[correctLetter] ?? 0;
+            quizData.push({ type, q: question, a: options, c: correctIndex });
+          } else {
+            const correctAnswer = document
+              .getElementById(`open-answer${i}`)
+              .value.trim();
+            quizData.push({ type, q: question, ans: correctAnswer });
+          }
+        }
+
+        if (quizData.length === 0)
+          return alert("Please add at least one question.");
+
+        const encoded = encodeURIComponent(JSON.stringify(quizData));
+        const link = `${location.origin}${location.pathname.replace(
+          "set.html",
+          ""
+        )}answer.html?data=${encoded}`;
+
+        document.getElementById(
+          "output"
+        ).innerHTML = `<b>Copy or share this link:</b><br><a href="${link}" target="_blank">${link}</a>`;
+      }
+    </script>
+  </body>
+</html>

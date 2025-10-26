@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Answer Questions</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #eef3f8;
+        padding: 40px;
+      }
+      h2 {
+        color: #333;
+        text-align: center;
+      }
+      .question {
+        background: white;
+        padding: 20px;
+        margin: 15px 0;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      button {
+        padding: 12px 25px;
+        font-size: 18px;
+        background: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        display: block;
+        margin: 25px auto;
+        transition: 0.3s;
+      }
+      button:hover {
+        background: #388e3c;
+      }
+      #result {
+        text-align: center;
+        margin-top: 25px;
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Answer the Quiz</h2>
+    <div id="quiz"></div>
+    <button onclick="submitQuiz()">Submit</button>
+    <div id="result"></div>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const data = params.get("data");
+      let questions = [];
+
+      if (data) {
+        try {
+          questions = JSON.parse(decodeURIComponent(data));
+        } catch {
+          document.getElementById("quiz").innerHTML =
+            "<p>Invalid quiz link!</p>";
+        }
+      } else {
+        document.getElementById("quiz").innerHTML =
+          "<p>No quiz data found!</p>";
+      }
+
+      const quizDiv = document.getElementById("quiz");
+
+      // --- Display Questions ---
+      questions.forEach((q, i) => {
+        let html = `<div class='question'><h3>${i + 1}. ${q.q}</h3>`;
+
+        if (q.type === "objective") {
+          q.a.forEach((opt, j) => {
+            html += `
+            <label>
+              <input type="radio" name="q${i}" value="${j}"> ${opt}
+            </label><br>`;
+          });
+        } else if (q.type === "open") {
+          html += `<textarea id="open${i}" rows="3" placeholder="Type your answer here..." style="width:100%;font-size:16px;padding:8px;"></textarea>`;
+        }
+
+        html += `</div>`;
+        quizDiv.innerHTML += html;
+      });
+
+      // --- Submission Logic ---
+      function submitQuiz() {
+        let score = 0;
+        const total = questions.length;
+        const resultDiv = document.getElementById("result");
+        resultDiv.innerHTML = "";
+
+        questions.forEach((q, i) => {
+          if (q.type === "objective") {
+            const selected = document.querySelector(
+              `input[name="q${i}"]:checked`
+            );
+            if (selected && Number(selected.value) === q.c) score++;
+          } else if (q.type === "open") {
+            const userAns = document
+              .getElementById(`open${i}`)
+              .value.trim()
+              .toLowerCase();
+            const correct = q.ans.trim().toLowerCase();
+            if (userAns === correct) score++;
+          }
+        });
+
+        resultDiv.innerHTML = `Your score: ${score}/${total}<br><br>`;
+
+        // Show correct answers
+        questions.forEach((q, i) => {
+          if (q.type === "objective") {
+            resultDiv.innerHTML += `<p>${i + 1}. Correct answer: <b>${
+              q.a[q.c]
+            }</b></p>`;
+          } else {
+            resultDiv.innerHTML += `<p>${i + 1}. Correct answer: <b>${
+              q.ans
+            }</b></p>`;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
